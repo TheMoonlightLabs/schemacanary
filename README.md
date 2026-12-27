@@ -19,7 +19,8 @@
 
 ## Quickstart (`curl`)
 ```bash
-curl -sS -X POST https://devon-schemacanary-api.themoonlightlabs.workers.dev/api/diff \
+curl -sS -X POST https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/schema-canary \
+  -H 'X-Demo: true' \
   -H 'Content-Type: application/json' \
   -d '{
     "baseline": {"lead": {"email": "a@b.com", "phone": "+1555", "score": 92}},
