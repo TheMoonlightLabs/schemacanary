@@ -201,7 +201,7 @@
   <header>
     <div class="brand">
       <div>
-        <h1>SchemaCanary <span class="badge">v0.3.0</span> <span class="badge" style="background:rgba(34,197,94,0.14);color:#22c55e;border-color:rgba(34,197,94,0.4);">Chaos-Tested</span></h1>
+        <h1>SchemaCanary <span class="badge">v0.3.1</span> <span class="badge" style="background:rgba(34,197,94,0.14);color:#22c55e;border-color:rgba(34,197,94,0.4);">Chaos-Tested</span></h1>
         <p class="subtitle">Catch silent <code>200 OK</code> upstream field drift before it breaks your CDC pipeline, CRM, or billing webhook.</p>
       </div>
     </div>
@@ -324,7 +324,7 @@
       return typeof v;
     }
 
-    function inferSchema(value, prefix = "$", depth = 0, out = {}) {
+    function inferSchema(value, prefix = "$", depth = 0, out = Object.create(null)) {
       if (depth > 16 || Object.keys(out).length >= 500) return out;
       const t = typeOfVal(value);
       const isEmptyStr = t === "string" && value.trim() === "";
@@ -352,19 +352,23 @@
     function similarity(a, b) {
       a = a.toLowerCase(); b = b.toLowerCase();
       if (a === b) return 1;
+      if (a.length > 64 || b.length > 64) return 0;
       if (a.includes(b) || b.includes(a)) return 0.75;
-      const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-      for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+      if (a.length < b.length) [a, b] = [b, a];
+      let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      let curr = new Array(b.length + 1);
       for (let i = 1; i <= a.length; i++) {
+        curr[0] = i;
         for (let j = 1; j <= b.length; j++) {
-          dp[i][j] = Math.min(
-            dp[i - 1][j] + 1,
-            dp[i][j - 1] + 1,
-            dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+          curr[j] = Math.min(
+            prev[j] + 1,
+            curr[j - 1] + 1,
+            prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
           );
         }
+        [prev, curr] = [curr, prev];
       }
-      return 1 - dp[a.length][b.length] / Math.max(a.length, b.length, 1);
+      return 1 - prev[b.length] / Math.max(a.length, b.length, 1);
     }
 
     function diffPayloads(baseline, current) {
