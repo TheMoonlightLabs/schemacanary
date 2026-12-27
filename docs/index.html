@@ -201,8 +201,8 @@
   <header>
     <div class="brand">
       <div>
-        <h1>SchemaCanary <span class="badge">v0.1.0</span></h1>
-        <p class="subtitle">Catch silent <code>200 OK</code> JSON &amp; webhook schema drift before it corrupts your CRM or pipeline.</p>
+        <h1>SchemaCanary <span class="badge">v0.2.0</span></h1>
+        <p class="subtitle">Catch silent <code>200 OK</code> upstream field drift before it breaks your CDC pipeline, CRM, or billing webhook.</p>
       </div>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
@@ -214,13 +214,15 @@
   <main>
     <div class="presets">
       <span>Load real-world drift preset:</span>
+      <button data-preset="cdc">CDC Pipeline Drift (r/ETL)</button>
+      <button data-preset="whatsapp">WhatsApp Billing Flip (r/n8n)</button>
       <button data-preset="crm">CRM Lead Webhook Drift</button>
       <button data-preset="scraper">Scraper Product Drift</button>
       <button data-preset="clean">Clean (Zero Drift)</button>
     </div>
 
     <div class="url-bar">
-      <input id="liveUrl" type="url" placeholder="Optional: https://... live JSON endpoint to probe against Baseline via Worker API" />
+      <input id="liveUrl" type="url" placeholder="https://... live CORS-enabled JSON endpoint to probe against Baseline" />
       <button id="probeUrlBtn">Probe Live URL</button>
     </div>
 
@@ -261,6 +263,28 @@
     const API_BASE = "https://devon-schemacanary-api.themoonlightlabs.workers.dev";
 
     const PRESETS = {
+      cdc: {
+        baseline: {
+          op: "u",
+          table: "orders_cdc",
+          after: { order_id: 90421, customer_id: "cus_88", total_cents: 4900, status: "paid" }
+        },
+        current: {
+          op: "u",
+          table: "orders_cdc",
+          after: { order_id: 90421, customer_uuid: "cus_88", total_cents: "4900", status: null }
+        }
+      },
+      whatsapp: {
+        baseline: {
+          object: "whatsapp_business_account",
+          entry: [{ id: "1029", pricing: { billable: false, category: "service", model: "CBP" } }]
+        },
+        current: {
+          object: "whatsapp_business_account",
+          entry: [{ id: "1029", pricing: { billable: "true", pricing_category: "service" } }]
+        }
+      },
       crm: {
         baseline: {
           event: "lead.created",
@@ -484,28 +508,26 @@
     document.getElementById("probeUrlBtn").addEventListener("click", async () => {
       const url = document.getElementById("liveUrl").value.trim();
       const status = document.getElementById("statusText");
-      if (!url) { status.textContent = "Enter an https:// JSON endpoint URL first."; return; }
+      if (!url || !url.startsWith("https://")) {
+        status.textContent = "Enter a valid https:// JSON endpoint URL first.";
+        return;
+      }
       try {
         const baseline = JSON.parse(document.getElementById("baselineInput").value);
-        status.textContent = "Probing live URL via SchemaCanary Worker API...";
-        const res = await fetch(`${API_BASE}/api/check-url`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, baseline })
-        });
-        const data = await res.json();
-        if (!res.ok) { status.textContent = "API error: " + (data.error || res.status); return; }
-        if (data.fetched_sample) {
-          document.getElementById("currentInput").value = JSON.stringify(data.fetched_sample, null, 2);
-        }
-        renderReport(data.report || data, baseline, data.fetched_sample || {});
-        status.textContent = `Live URL probed (HTTP ${data.upstream_status || 200}).`;
+        status.textContent = "Fetching live JSON endpoint directly...";
+        const res = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!res.ok) { status.textContent = `Upstream HTTP ${res.status}`; return; }
+        const fetchedJson = await res.json();
+        document.getElementById("currentInput").value = JSON.stringify(fetchedJson, null, 2);
+        const report = diffPayloads(baseline, fetchedJson);
+        renderReport(report, baseline, fetchedJson);
+        status.textContent = `Live URL probed (HTTP ${res.status}) — diff computed in-browser.`;
       } catch (e) {
-        status.textContent = "Probe failed: " + e.message;
+        status.textContent = "Direct browser fetch blocked (CORS or invalid JSON): " + e.message;
       }
     });
 
-    loadPreset("crm");
+    loadPreset("cdc");
   </script>
 </body>
 </html>
