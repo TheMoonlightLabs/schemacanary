@@ -260,7 +260,7 @@
   </footer>
 
   <script>
-    const API_BASE = "https://devon-schemacanary-api.themoonlightlabs.workers.dev";
+    const API_URL = "https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/schema-canary";
 
     const PRESETS = {
       cdc: {
@@ -478,7 +478,7 @@
       }
 
       const payloadStr = JSON.stringify({ baseline: baselineObj, current: currentObj });
-      document.getElementById("curlSnippet").textContent = `curl -sS -X POST ${API_BASE}/api/diff -H 'Content-Type: application/json' -d '${payloadStr}' | jq`;
+      document.getElementById("curlSnippet").textContent = `curl -sS -X POST ${API_URL} -H 'Content-Type: application/json' -H 'X-Demo: true' -d '${payloadStr}' | jq`;
     }
 
     function loadPreset(name) {
