@@ -27,7 +27,18 @@ curl -sS -X POST https://devon-schemacanary-api.themoonlightlabs.workers.dev/api
   }' | jq
 ```
 
-## Run Tests Locally
+## Run Tests & CI/CD CLI Locally
 ```bash
 node --test test/engine.test.mjs
+
+# CI/CD CLI (exits 1 on breaking drift, 0 on clean):
+node bin/schemacanary.mjs --baseline expected.json --url https://api.example.com/health
+```
+
+### GitHub Actions (Copy-Paste)
+```yaml
+- name: Check JSON/Webhook Schema Drift
+  run: |
+    git clone --depth 1 https://github.com/TheMoonlightLabs/schemacanary.git /tmp/schemacanary
+    node /tmp/schemacanary/bin/schemacanary.mjs --baseline ./contracts/webhook.json --url "$TARGET_API_URL"
 ```
