@@ -1,0 +1,27 @@
+name: "SchemaCanary Drift Gate"
+description: "Zero-config JSON & webhook schema drift gate catching silent 200-OK missing, nullified, type-changed, or renamed fields."
+branding:
+  icon: "shield"
+  color: "yellow"
+
+inputs:
+  baseline:
+    description: "Path to baseline JSON payload"
+    required: true
+  current:
+    description: "Path to current JSON payload"
+    required: true
+  fail_on_breaking:
+    description: "Exit non-zero on breaking drift (default: true)"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run SchemaCanary zero-dep drift check
+      shell: bash
+      run: |
+        node "${{ github.action_path }}/bin/schemacanary.mjs" \
+          --baseline "${{ inputs.baseline }}" \
+          --current "${{ inputs.current }}"
