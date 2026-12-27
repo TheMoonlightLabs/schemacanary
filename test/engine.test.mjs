@@ -84,3 +84,13 @@ test("worker POST /api/diff and SSRF guard on /api/check-url", async () => {
   );
   assert.equal(rHttp.status, 400);
 });
+
+test("keySimilarity is DoS-safe on 20,000-char adversarial keys (Issue #1)", () => {
+  const k1 = "a".repeat(20000);
+  const k2 = "b".repeat(20000);
+  const t0 = performance.now();
+  const rep = diffPayloads({ [k1]: 1 }, { [k2]: 1 });
+  const elapsed = performance.now() - t0;
+  assert.equal(rep.breaking, true);
+  assert.ok(elapsed < 50, `Expected <50ms, got ${elapsed.toFixed(2)}ms`);
+});
