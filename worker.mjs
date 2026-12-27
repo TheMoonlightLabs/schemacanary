@@ -1,10 +1,11 @@
 // SchemaCanary Cloudflare Worker API v0.1.0
 // Self-contained ES module for single-file cf_deploy_worker_file deployment.
 
-const VERSION = "0.1.0";
+const VERSION = "0.3.1";
 const MAX_BODY_BYTES = 131072; // 128 KiB
 const MAX_DEPTH = 16;
 const MAX_PATHS = 500;
+const MAX_KEY_SIMILARITY_LEN = 64;
 const FETCH_TIMEOUT_MS = 5000;
 
 const CORS_HEADERS = {
@@ -24,7 +25,7 @@ function typeOfVal(v) {
   return typeof v;
 }
 
-function inferSchema(value, prefix = "$", depth = 0, out = {}) {
+function inferSchema(value, prefix = "$", depth = 0, out = Object.create(null)) {
   if (depth > MAX_DEPTH || Object.keys(out).length >= MAX_PATHS) return out;
   const t = typeOfVal(value);
   const isEmptyStr = t === "string" && value.trim() === "";
@@ -54,19 +55,23 @@ function keySimilarity(a, b) {
   a = a.toLowerCase();
   b = b.toLowerCase();
   if (a === b) return 1;
+  if (a.length > MAX_KEY_SIMILARITY_LEN || b.length > MAX_KEY_SIMILARITY_LEN) return 0;
   if (a.includes(b) || b.includes(a)) return 0.75;
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  if (a.length < b.length) [a, b] = [b, a];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let curr = new Array(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
       );
     }
+    [prev, curr] = [curr, prev];
   }
-  return 1 - dp[a.length][b.length] / Math.max(a.length, b.length, 1);
+  return 1 - prev[b.length] / Math.max(a.length, b.length, 1);
 }
 
 function diffPayloads(baseline, current) {
