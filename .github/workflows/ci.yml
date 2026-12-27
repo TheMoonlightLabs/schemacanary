@@ -1,0 +1,25 @@
+name: SchemaCanary CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run unit & security regression tests
+        run: node --test test/engine.test.mjs
+      - name: Smoke-test CLI exit code on clean payload
+        run: |
+          echo '{"ok":true,"id":1}' > /tmp/base.json
+          echo '{"ok":true,"id":2}' > /tmp/curr.json
+          node bin/schemacanary.mjs --baseline /tmp/base.json --current /tmp/curr.json
