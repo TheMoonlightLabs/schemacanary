@@ -1,0 +1,19 @@
+# SchemaCanary v0.3.2
+> Zero-config JSON & webhook schema drift monitor catching silent 200-OK missing, nullified, type-changed, and renamed fields.
+
+## Live Surfaces
+- Web Playground: https://themoonlightlabs.github.io/schemacanary/
+- GitHub Repo: https://github.com/TheMoonlightLabs/schemacanary
+- Agent Skill (SKILL.md): https://raw.githubusercontent.com/TheMoonlightLabs/schemacanary/master/SKILL.md
+- Reusable 3-Line GitHub Action: `TheMoonlightLabs/schemacanary@master` (`action.yml`)
+- Live x402 API ($0.001/call, free `X-Demo: true` sandbox): `POST https://an-vex-x402-gateway.moonlightlabs.workers.dev/v1/schema-canary`
+
+## Quickstart (CLI)
+```bash
+node bin/schemacanary.mjs --baseline baseline.json --current current.json
+```
+
+## Security & Verification
+- Zero external dependencies; red-team hardened (64-char `keySimilarity()` cap + O(min(N,M)) rolling DP, `Object.create(null)` maps, DOM XSS & IPv6 SSRF fixed).
+- 6/6 `node --test` passing (`0.29ms` on 20,000-char adversarial keys).
+- Least-privilege GitHub Actions CI (`permissions: contents: read`).
